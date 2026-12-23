@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAck } from './AckDialog';
 import { borderRadius, colors, fontSizes, fontWeights, spacing } from '../theme';
 
 export default function AppTextInput({
@@ -22,6 +23,7 @@ export default function AppTextInput({
   inputStyle,
   testID,
 }) {
+  const { showAck } = useAck();
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
@@ -74,7 +76,14 @@ export default function AppTextInput({
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
-            onPress={() => setIsPasswordVisible((prev) => !prev)}
+            onPress={() => {
+              const next = !isPasswordVisible;
+              setIsPasswordVisible(next);
+              showAck(
+                next ? 'Password Shown' : 'Password Hidden',
+                next ? 'Your password is now visible.' : 'Your password is now hidden.'
+              );
+            }}
             style={styles.eyeButton}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >

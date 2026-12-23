@@ -12,12 +12,14 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import AppButton from '../components/AppButton';
 import AppTextInput from '../components/AppTextInput';
+import { useAck } from '../components/AckDialog';
 import { useAuth } from '../context/AuthContext';
 import { borderRadius, colors, fontSizes, fontWeights, shadows, spacing } from '../theme';
 import { validateRegisterForm } from '../utils/validation';
 
 export default function RegisterScreen({ navigation }) {
-  const { register } = useAuth();
+  const { showAck } = useAck();
+  const { register, activateSession } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +48,12 @@ export default function RegisterScreen({ navigation }) {
       const result = await register({ name, email, password });
       if (!result.ok) {
         setAuthError(result.error || 'Could not create your account. Please try again.');
+        showAck('Registration Failed', result.error || 'Could not create your account. Please try again.');
+        return;
       }
+      showAck('Registration Successful', `Account created for ${result.user?.name || 'you'}.`, () => {
+        activateSession(result.user);
+      });
     } finally {
       setSubmitting(false);
     }
@@ -148,7 +155,13 @@ export default function RegisterScreen({ navigation }) {
 
           <View style={styles.footerRow}>
             <Text style={styles.footerText}>Already have an account? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+            <TouchableOpacity
+              onPress={() => {
+                showAck('Opening Login', 'Opening the login screen.', () => {
+                  navigation.navigate('Login');
+                });
+              }}
+            >
               <Text style={styles.linkText}>Login</Text>
             </TouchableOpacity>
           </View>

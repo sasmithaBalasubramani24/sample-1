@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import AppButton from '../components/AppButton';
 import AppTextInput from '../components/AppTextInput';
+import { useAck } from '../components/AckDialog';
 import { DifficultyBadge, StatusBadge, TopicBadge } from '../components/StatusBadge';
 import { useProblems } from '../context/ProblemContext';
 import { generateSimilarProblems, solveMathProblem } from '../services/solverService';
@@ -18,6 +19,7 @@ import { borderRadius, colors, fontSizes, fontWeights, shadows, spacing } from '
 import { answersMatch, formatSolutionDisplay, getProblemStatus } from '../utils/mathUtils';
 
 export default function SolutionScreen({ route }) {
+  const { showAck } = useAck();
   const { problemId, problem: routeProblem } = route.params || {};
   const { problems, updateProblem, updateProblemStatus, recordPracticeAttempt } = useProblems();
 
@@ -67,6 +69,12 @@ export default function SolutionScreen({ route }) {
     if (isCorrect) {
       setAnswerRevealed(true);
     }
+    showAck(
+      isCorrect ? 'Answer Correct' : 'Answer Checked',
+      isCorrect
+        ? 'Your answer is correct. Great work!'
+        : 'Your answer was saved, but it is not correct yet. Try a hint or review the steps.'
+    );
   };
 
   const handleRetrySolve = async () => {
@@ -82,8 +90,11 @@ export default function SolutionScreen({ route }) {
         topic: fresh.topic,
         difficulty: fresh.difficulty,
       });
+      showAck('Solution Refreshed', 'A fresh solution was generated for this problem.');
     } catch (err) {
-      setApiError(err?.message || 'Unable to regenerate solution.');
+      const msg = err?.message || 'Unable to regenerate solution.';
+      setApiError(msg);
+      showAck('Refresh Failed', msg);
     } finally {
       setRegenerating(false);
     }
@@ -96,6 +107,12 @@ export default function SolutionScreen({ route }) {
     setPracticeResults((prev) => ({ ...prev, [item.id]: correct }));
     setPracticeExplanations((prev) => ({ ...prev, [item.id]: true }));
     recordPracticeAttempt(problem.id, item.question, correct);
+    showAck(
+      correct ? 'Practice Correct' : 'Practice Checked',
+      correct
+        ? 'Correct! Your practice attempt was saved.'
+        : `Saved. The correct answer is ${item.answer}.`
+    );
   };
 
   return (
@@ -190,7 +207,10 @@ export default function SolutionScreen({ route }) {
                 title={display.visibleHints.length === 0 ? 'Show Hint' : 'Next Hint'}
                 icon="bulb-outline"
                 variant="soft"
-                onPress={() => setHintsRevealed((prev) => prev + 1)}
+                onPress={() => {
+                  setHintsRevealed((prev) => prev + 1);
+                  showAck('Hint Revealed', 'A hint was shown for this problem.');
+                }}
                 style={styles.hintBtn}
               />
             ) : null}
@@ -200,7 +220,10 @@ export default function SolutionScreen({ route }) {
                 title="Reveal Answer"
                 icon="eye-outline"
                 variant="outline"
-                onPress={() => setAnswerRevealed(true)}
+                onPress={() => {
+                  setAnswerRevealed(true);
+                  showAck('Answer Revealed', 'The final answer and steps are now visible.');
+                }}
                 style={styles.hintBtn}
               />
             ) : null}
@@ -301,12 +324,19 @@ export default function SolutionScreen({ route }) {
                 ) : null}
 
                 <TouchableOpacity
-                  onPress={() =>
+                  onPress={() => {
+                    const next = !showExp;
                     setPracticeExplanations((prev) => ({
                       ...prev,
-                      [item.id]: !prev[item.id],
-                    }))
-                  }
+                      [item.id]: next,
+                    }));
+                    showAck(
+                      next ? 'Explanation Shown' : 'Explanation Hidden',
+                      next
+                        ? 'Showing the explanation for this practice problem.'
+                        : 'The explanation was hidden.'
+                    );
+                  }}
                 >
                   <Text style={styles.explanationToggle}>
                     {showExp ? 'Hide Explanation' : 'View Explanation'}

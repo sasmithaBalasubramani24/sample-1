@@ -1,5 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useAck } from './AckDialog';
 import { borderRadius, colors, fontSizes, fontWeights, spacing } from '../theme';
 import { DIFFICULTIES, TOPICS } from '../utils/mathUtils';
 
@@ -26,6 +27,7 @@ function Chip({ label, active, onPress, activeColor = colors.primary }) {
 }
 
 export default function FilterBar({ filters, onChange }) {
+  const { showAck } = useAck();
   const hasActiveFilter =
     filters.topic !== 'All' || filters.difficulty !== 'All' || filters.status !== 'All';
 
@@ -35,7 +37,10 @@ export default function FilterBar({ filters, onChange }) {
         <Text style={styles.sectionTitle}>Filter Problems</Text>
         {hasActiveFilter ? (
           <TouchableOpacity
-            onPress={() => onChange({ topic: 'All', difficulty: 'All', status: 'All' })}
+            onPress={() => {
+              onChange({ topic: 'All', difficulty: 'All', status: 'All' });
+              showAck('Filters Reset', 'All filters have been cleared.');
+            }}
           >
             <Text style={styles.clearText}>Reset</Text>
           </TouchableOpacity>
@@ -52,7 +57,13 @@ export default function FilterBar({ filters, onChange }) {
             key={`topic-${topic}`}
             label={topic === 'All' ? 'All Topics' : topic}
             active={filters.topic === topic}
-            onPress={() => onChange({ ...filters, topic })}
+            onPress={() => {
+              onChange({ ...filters, topic });
+              showAck(
+                'Topic Filter Applied',
+                topic === 'All' ? 'Showing problems from all topics.' : `Showing ${topic} problems.`
+              );
+            }}
           />
         ))}
       </ScrollView>
@@ -68,7 +79,15 @@ export default function FilterBar({ filters, onChange }) {
             label={difficulty === 'All' ? 'All Levels' : difficulty}
             active={filters.difficulty === difficulty}
             activeColor={colors.secondary}
-            onPress={() => onChange({ ...filters, difficulty })}
+            onPress={() => {
+              onChange({ ...filters, difficulty });
+              showAck(
+                'Difficulty Filter Applied',
+                difficulty === 'All'
+                  ? 'Showing all difficulty levels.'
+                  : `Showing ${difficulty} problems.`
+              );
+            }}
           />
         ))}
 
@@ -88,7 +107,15 @@ export default function FilterBar({ filters, onChange }) {
                     ? colors.warning
                     : colors.primaryDark
             }
-            onPress={() => onChange({ ...filters, status: item.key })}
+            onPress={() => {
+              onChange({ ...filters, status: item.key });
+              showAck(
+                'Status Filter Applied',
+                item.key === 'All'
+                  ? 'Showing problems of all statuses.'
+                  : `Showing ${item.label.toLowerCase()} problems.`
+              );
+            }}
           />
         ))}
       </ScrollView>

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Alert,
   RefreshControl,
   SafeAreaView,
   SectionList,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AppButton from '../components/AppButton';
+import { useAck } from '../components/AckDialog';
 import FilterBar from '../components/FilterBar';
 import ProblemCard from '../components/ProblemCard';
 import SummaryCards from '../components/SummaryCards';
@@ -32,6 +32,7 @@ function formatToday() {
 }
 
 export default function HomeScreen({ navigation }) {
+  const { showAck, confirm } = useAck();
   const { user, logout } = useAuth();
   const { problems, storageError, refreshProblems } = useProblems();
   const [refreshing, setRefreshing] = useState(false);
@@ -54,21 +55,28 @@ export default function HomeScreen({ navigation }) {
   );
 
   const handleLogout = () => {
-    Alert.alert(
-      'Log Out',
-      'Are you sure you want to log out of MathLens?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Log Out', style: 'destructive', onPress: () => logout() },
-      ],
-      { cancelable: true }
-    );
+    confirm('Log Out', 'Are you sure you want to log out of MathLens?', {
+      confirmLabel: 'Log Out',
+      destructive: true,
+      onCancel: () => showAck('Logout Cancelled', 'You are still logged in.'),
+      onConfirm: async () => {
+        const result = await logout();
+        if (result?.ok === false) {
+          showAck('Logout Failed', result.error || 'Could not log out. Please try again.');
+          return;
+        }
+        showAck('Logged Out', 'You have been logged out successfully.');
+      },
+    });
   };
 
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
       await refreshProblems();
+      showAck('Refreshed', 'Your problem list was refreshed.');
+    } catch (err) {
+      showAck('Refresh Failed', 'Could not refresh problems. Please try again.');
     } finally {
       setRefreshing(false);
     }
@@ -106,12 +114,20 @@ export default function HomeScreen({ navigation }) {
             title="Scan / Upload Problem"
             icon="camera"
             variant="secondary"
-            onPress={() => navigation.navigate('ScanProblem')}
+            onPress={() => {
+              showAck('Opening Scanner', 'Opening the problem scanner.', () => {
+                navigation.navigate('ScanProblem');
+              });
+            }}
             style={styles.scanCta}
           />
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={() => navigation.navigate('WeaknessReport')}
+            onPress={() => {
+              showAck('Opening Report', 'Opening your topic-wise weakness report.', () => {
+                navigation.navigate('WeaknessReport');
+              });
+            }}
             style={styles.reportButton}
           >
             <Ionicons name="bar-chart" size={18} color={colors.white} />
@@ -156,11 +172,16 @@ export default function HomeScreen({ navigation }) {
         <AppButton
           title={isFiltered ? 'Reset Filters' : 'Scan First Problem'}
           icon={isFiltered ? 'refresh-outline' : 'camera-outline'}
-          onPress={() =>
-            isFiltered
-              ? setFilters({ topic: 'All', difficulty: 'All', status: 'All' })
-              : navigation.navigate('ScanProblem')
-          }
+          onPress={() => {
+            if (isFiltered) {
+              setFilters({ topic: 'All', difficulty: 'All', status: 'All' });
+              showAck('Filters Reset', 'All filters have been cleared.');
+            } else {
+              showAck('Opening Scanner', 'Opening the problem scanner.', () => {
+                navigation.navigate('ScanProblem');
+              });
+            }
+          }}
           fullWidth={false}
           style={styles.emptyButton}
         />
@@ -176,7 +197,11 @@ export default function HomeScreen({ navigation }) {
         renderItem={({ item }) => (
           <ProblemCard
             problem={item}
-            onPress={() => navigation.navigate('Solution', { problemId: item.id, problem: item })}
+            onPress={() => {
+              showAck('Opening Solution', `Opening solution for "${item.question}".`, () => {
+                navigation.navigate('Solution', { problemId: item.id, problem: item });
+              });
+            }}
           />
         )}
         renderSectionHeader={({ section }) => (
@@ -209,7 +234,11 @@ export default function HomeScreen({ navigation }) {
         accessibilityRole="button"
         accessibilityLabel="Scan a new maths problem"
         activeOpacity={0.85}
-        onPress={() => navigation.navigate('ScanProblem')}
+        onPress={() => {
+          showAck('Opening Scanner', 'Opening the problem scanner.', () => {
+            navigation.navigate('ScanProblem');
+          });
+        }}
         style={styles.fab}
       >
         <Ionicons name="add" size={28} color={colors.white} />

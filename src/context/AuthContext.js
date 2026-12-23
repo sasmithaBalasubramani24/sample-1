@@ -102,7 +102,6 @@ export function AuthProvider({ children }) {
       return { ok: false, error: saveSessionResult.error };
     }
 
-    setUser(publicUser);
     setStorageError('');
     return { ok: true, user: publicUser };
   }, []);
@@ -136,9 +135,12 @@ export function AuthProvider({ children }) {
       return { ok: false, error: saveSessionResult.error };
     }
 
-    setUser(publicUser);
     setStorageError('');
     return { ok: true, user: publicUser };
+  }, []);
+
+  const activateSession = useCallback((nextUser) => {
+    setUser(nextUser || null);
   }, []);
 
   const logout = useCallback(async () => {
@@ -146,9 +148,10 @@ export function AuthProvider({ children }) {
       await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
     } catch (err) {
       console.warn('MathLens logout storage error:', err);
-    } finally {
-      setUser(null);
+      return { ok: false, error: 'Could not clear the saved session on this device.' };
     }
+    setUser(null);
+    return { ok: true };
   }, []);
 
   const value = useMemo(
@@ -158,9 +161,10 @@ export function AuthProvider({ children }) {
       storageError,
       register,
       login,
+      activateSession,
       logout,
     }),
-    [user, isLoading, storageError, register, login, logout]
+    [user, isLoading, storageError, register, login, activateSession, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

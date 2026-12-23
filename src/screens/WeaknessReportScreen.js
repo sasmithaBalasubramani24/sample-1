@@ -2,11 +2,13 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AppButton from '../components/AppButton';
+import { useAck } from '../components/AckDialog';
 import { useProblems } from '../context/ProblemContext';
 import { borderRadius, colors, fontSizes, fontWeights, shadows, spacing } from '../theme';
 import { computeProblemSummary, computeWeaknessReport } from '../utils/mathUtils';
 
 export default function WeaknessReportScreen({ navigation }) {
+  const { showAck } = useAck();
   const { problems } = useProblems();
   const report = useMemo(() => computeWeaknessReport(problems), [problems]);
   const summary = useMemo(() => computeProblemSummary(problems), [problems]);
@@ -53,7 +55,11 @@ export default function WeaknessReportScreen({ navigation }) {
               <AppButton
                 title="Scan a Problem"
                 icon="camera-outline"
-                onPress={() => navigation.navigate('ScanProblem')}
+                onPress={() => {
+                  showAck('Opening Scanner', 'Opening the problem scanner.', () => {
+                    navigation.navigate('ScanProblem');
+                  });
+                }}
                 fullWidth={false}
               />
             </View>
@@ -168,7 +174,11 @@ export default function WeaknessReportScreen({ navigation }) {
                 <AppButton
                   title="Practice Another Problem"
                   icon="camera-outline"
-                  onPress={() => navigation.navigate('ScanProblem')}
+                  onPress={() => {
+                    showAck('Opening Scanner', 'Opening the problem scanner for more practice.', () => {
+                      navigation.navigate('ScanProblem');
+                    });
+                  }}
                   style={styles.practiceBtn}
                 />
               </View>

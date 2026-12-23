@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ProblemProvider } from './src/context/ProblemContext';
+import { AckProvider } from './src/components/AckDialog';
 import AuthStack from './src/navigation/AuthStack';
 import AppStack from './src/navigation/AppStack';
 import { colors, fontSizes, fontWeights, spacing } from './src/theme';
@@ -33,12 +34,14 @@ function RootNavigator() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <ProblemProvider>
-          <StatusBar style="dark" />
-          <RootNavigator />
-        </ProblemProvider>
-      </AuthProvider>
+      <AckProvider>
+        <AuthProvider>
+          <ProblemProvider>
+            <StatusBar style="dark" />
+            <RootNavigator />
+          </ProblemProvider>
+        </AuthProvider>
+      </AckProvider>
     </SafeAreaProvider>
   );
 }

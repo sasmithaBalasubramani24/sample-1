@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +14,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import AppButton from '../components/AppButton';
 import AppTextInput from '../components/AppTextInput';
+import { useAck } from '../components/AckDialog';
 import { TopicBadge } from '../components/StatusBadge';
 import { useProblems } from '../context/ProblemContext';
 import { recogniseMathImage } from '../services/ocrService';
@@ -24,6 +24,7 @@ import { formatMathExpression, identifyTopic } from '../utils/mathUtils';
 import { validateMathQuestion } from '../utils/validation';
 
 export default function ScanProblemScreen({ navigation }) {
+  const { showAck } = useAck();
   const { addProblem } = useProblems();
   const [imageAsset, setImageAsset] = useState(null);
   const [recognising, setRecognising] = useState(false);
@@ -44,12 +45,11 @@ export default function ScanProblemScreen({ navigation }) {
           : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        Alert.alert(
-          'Permission Needed',
+        const msg =
           source === 'camera'
             ? 'Please allow camera access in settings to photograph maths problems.'
-            : 'Please allow photo library access to upload a maths problem.'
-        );
+            : 'Please allow photo library access to upload a maths problem.';
+        showAck('Permission Required', msg);
         return;
       }
 
@@ -66,6 +66,7 @@ export default function ScanProblemScreen({ navigation }) {
           : await ImagePicker.launchImageLibraryAsync(pickerOptions);
 
       if (result.canceled || !result.assets || !result.assets.length) {
+        showAck('Cancelled', source === 'camera' ? 'Camera capture was cancelled.' : 'Image selection was cancelled.');
         return;
       }
 
@@ -73,8 +74,11 @@ export default function ScanProblemScreen({ navigation }) {
       setExpression('');
       setDetectedConfidence(null);
       setPreviewExpanded(false);
+      showAck('Image Selected', source === 'camera' ? 'Photo captured successfully.' : 'Image uploaded successfully.');
     } catch (err) {
-      setErrorMessage('Unable to open the camera or gallery on this device. You can also type the problem below.');
+      const msg = 'Unable to open the camera or gallery on this device. You can also type the problem below.';
+      setErrorMessage(msg);
+      showAck('Action Failed', msg);
     }
   };
 
@@ -90,8 +94,11 @@ export default function ScanProblemScreen({ navigation }) {
       if (result.warning) {
         setOcrWarning(result.warning);
       }
+      showAck('Recognition Complete', result.warning ? `Text extracted with a note: ${result.warning}` : 'Maths problem recognised. You can edit it before solving.');
     } catch (err) {
-      setErrorMessage(err?.message || 'Recognition failed. Please retake a clearer photo or enter the question manually.');
+      const msg = err?.message || 'Recognition failed. Please retake a clearer photo or enter the question manually.';
+      setErrorMessage(msg);
+      showAck('Recognition Failed', msg);
     } finally {
       setRecognising(false);
     }
@@ -104,6 +111,16 @@ export default function ScanProblemScreen({ navigation }) {
     setErrorMessage('');
     setDetectedConfidence(null);
     setPreviewExpanded(false);
+    showAck('Image Cleared', 'You can capture or upload a new problem image.');
+  };
+
+  const togglePreview = () => {
+    const expanded = !previewExpanded;
+    setPreviewExpanded(expanded);
+    showAck(
+      expanded ? 'Preview Expanded' : 'Preview Shrunk',
+      expanded ? 'The image preview was enlarged.' : 'The image preview was resized.'
+    );
   };
 
   const handleSolve = async () => {
@@ -111,6 +128,7 @@ export default function ScanProblemScreen({ navigation }) {
     const validationError = validateMathQuestion(expression);
     if (validationError) {
       setErrorMessage(validationError);
+      showAck('Invalid Question', validationError);
       return;
     }
 
@@ -143,9 +161,20 @@ export default function ScanProblemScreen({ navigation }) {
             practiceAttempts: [],
           };
 
-      navigation.navigate('Solution', { problemId: targetProblem.id, problem: targetProblem });
+      const wasDuplicate = result?.added === false;
+      showAck(
+        wasDuplicate ? 'Problem Already Saved' : 'Problem Solved',
+        wasDuplicate
+          ? 'This problem was already saved recently. Opening the existing solution.'
+          : 'Solution generated and saved to your history.',
+        () => {
+          navigation.navigate('Solution', { problemId: targetProblem.id, problem: targetProblem });
+        }
+      );
     } catch (err) {
-      setErrorMessage(err?.message || 'Could not generate a solution right now. Please try again.');
+      const msg = err?.message || 'Could not generate a solution right now. Please try again.';
+      setErrorMessage(msg);
+      showAck('Solve Failed', msg);
     } finally {
       setSolving(false);
     }
@@ -184,10 +213,7 @@ export default function ScanProblemScreen({ navigation }) {
           <View style={styles.card}>
             {imageAsset ? (
               <View>
-                <TouchableOpacity
-                  activeOpacity={0.9}
-                  onPress={() => setPreviewExpanded((prev) => !prev)}
-                >
+                <TouchableOpacity activeOpacity={0.9} onPress={togglePreview}>
                   <Image
                     source={{ uri: imageAsset.uri }}
                     style={[styles.previewImage, previewExpanded && styles.previewExpanded]}
@@ -202,7 +228,7 @@ export default function ScanProblemScreen({ navigation }) {
                     variant="soft"
                     size="sm"
                     fullWidth={false}
-                    onPress={() => setPreviewExpanded((prev) => !prev)}
+                    onPress={togglePreview}
                   />
                   <AppButton
                     title="Retake"
@@ -218,7 +244,11 @@ export default function ScanProblemScreen({ navigation }) {
                     variant="ghost"
                     size="sm"
                     fullWidth={false}
-                    onPress={() => navigation.goBack()}
+                    onPress={() => {
+                      showAck('Scan Cancelled', 'Returning to your problems.', () => {
+                        navigation.goBack();
+                      });
+                    }}
                   />
                 </View>
 
@@ -291,6 +321,7 @@ export default function ScanProblemScreen({ navigation }) {
                   onPress={() => {
                     setExpression(sample);
                     setErrorMessage('');
+                    showAck('Example Selected', `"${sample}" was added to the question field.`);
                   }}
                   style={styles.quickChip}
                 >

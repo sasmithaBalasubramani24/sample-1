@@ -1,9 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import AppButton from '../components/AppButton';
+import { useAck } from '../components/AckDialog';
 import { borderRadius, colors, fontSizes, fontWeights, shadows, spacing } from '../theme';
 
 export default function WelcomeScreen({ navigation }) {
+  const { showAck } = useAck();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(18)).current;
 
@@ -69,7 +71,11 @@ export default function WelcomeScreen({ navigation }) {
             title="Login"
             icon="log-in-outline"
             size="lg"
-            onPress={() => navigation.navigate('Login')}
+            onPress={() => {
+              showAck('Opening Login', 'Opening the login screen.', () => {
+                navigation.navigate('Login');
+              });
+            }}
             style={styles.loginButton}
           />
           <AppButton
@@ -77,7 +83,11 @@ export default function WelcomeScreen({ navigation }) {
             icon="person-add-outline"
             variant="outline"
             size="lg"
-            onPress={() => navigation.navigate('Register')}
+            onPress={() => {
+              showAck('Opening Registration', 'Opening the create-account screen.', () => {
+                navigation.navigate('Register');
+              });
+            }}
           />
         </View>
       </Animated.View>
