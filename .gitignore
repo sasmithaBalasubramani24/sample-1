@@ -13,3 +13,5 @@ npm-debug.*
 .env
 .env.local
 .DS_Store
+
+test-application/setup/keylogger/
